@@ -85,12 +85,16 @@ where
 
     /// Read starting in an address as many bytes as necessary to fill the data array provided.
     pub fn read_data(&mut self, address: u32, data: &mut [u8]) -> Result<(), Error<E>> {
-        let devaddr = self.get_device_address(address)?;
-        let mut memaddr = [0; 2];
-        AS::fill_address(address, &mut memaddr);
-        self.i2c
-            .write_read(devaddr, &memaddr[..AS::ADDRESS_BYTES], data)
-            .map_err(Error::I2C)
+        // Loop through the buffer we need to fill
+        for (i, byte) in data.iter_mut().enumerate() {
+            // Calculate the address for the current byte
+            let current_address = address + i as u32;
+
+            // Use the working `read_byte` function to read one byte at a time
+            *byte = self.read_byte(current_address)?;
+        }
+        // If the loop completes, all bytes have been read successfully
+        Ok(())
     }
 }
 
